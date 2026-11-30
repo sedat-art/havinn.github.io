@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="tr" style="--bg-top: #070913; --bg-bottom: #14182e; --accent: #f43f5e; --accent-secondary: rgba(244, 63, 94, 0.78); --glow-color: rgba(244, 63, 94, 0.24); --font-display: 'Cormorant Garamond', serif;">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sana Söylemek İstediklerim Var...</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cormorant Garamond, Plus Jakarta Sans & Caveat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&amp;family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-top: #070913;
+            --bg-bottom: #14182e;
+            --accent: #f43f5e;
+            --accent-secondary: #fb7185;
+            --glow-color: rgba(244, 63, 94, 0.20);
+            --font-display: 'Cormorant Garamond', serif;
+            --font-body: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: var(--font-body);
+            background: radial-gradient(circle at 50% 45%, var(--bg-bottom) 0%, var(--bg-top) 100%);
+            color: #f8fafc;
+            transition: background 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+            user-select: none;
+        }
+
+        .font-display-custom {
+            font-family: var(--font-display);
+        }
+
+        .ambient-orb {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80vw;
+            height: 80vw;
+            max-width: 680px;
+            max-height: 680px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--glow-color) 0%, rgba(0, 0, 0, 0) 70%);
+            pointer-events: none;
+            z-index: 1;
+            transition: all 1.2s ease;
+            filter: blur(45px);
+        }
+
+        #bgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #floatingWordsContainer {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .floating-word {
+            position: absolute;
+            top: 0;
+            left: 0;
+            font-family: var(--font-display);
+            font-style: italic;
+            white-space: nowrap;
+            color: rgba(248, 250, 252, 0.44);
+            text-shadow: 0 0 18px rgba(255, 255, 255, 0.14);
+            will-change: transform, color;
+            transition: color 0.6s ease;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 25px var(--glow-color), inset 0 0 14px rgba(255, 255, 255, 0.08);
+            }
+            50% {
+                transform: scale(1.045);
+                box-shadow: 0 0 48px var(--glow-color), inset 0 0 22px rgba(255, 255, 255, 0.16);
+            }
+        }
+
+        .pulse-btn {
+            animation: pulseGlow 3s infinite ease-in-out;
+        }
+
+        .click-ripple {
+            position: fixed;
+            border-radius: 50%;
+            border: 1.5px solid var(--accent-secondary);
+            transform: translate(-50%, -50%) scale(0);
+            pointer-events: none;
+            z-index: 15;
+            animation: rippleExpand 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes rippleExpand {
+            0% {
+                width: 24px;
+                height: 24px;
+                opacity: 0.9;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            100% {
+                width: 440px;
+                height: 440px;
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+        }
+
+        .glass-card {
+            background: rgba(15, 20, 36, 0.72);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            box-shadow: 0 28px 65px -15px rgba(0, 0, 0, 0.75), 0 0 45px var(--glow-color);
+        }
+
+        .fade-stage {
+            transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .stage-hidden {
+            opacity: 0;
+            transform: translateY(16px) scale(0.97);
+            pointer-events: none;
+            position: absolute;
+        }
+
+        .stage-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            position: relative;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        input, textarea, select {
+            user-select: text !important;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center relative">
+
+    <!-- Ortam Işığı -->
+    <div id="ambientOrb" class="ambient-orb"></div>
+
+    <!-- Parçacık & Kutlama Kanvası -->
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- Etrafta Dolaşan Kelimeler -->
+    <div id="floatingWordsContainer"></div>
+
+    <!-- Üst Sağ Kontrol Butonları (Müzik + Gizli Özelleştirme Stüdyosu) -->
+    <div id="topControls" class="fixed top-4 right-4 z-40 flex items-center gap-2">
+        <!-- Ambiyans Melodi Aç/Kapat -->
+        <button id="audioToggleBtn" title="Arka Plan Melodisi" class="p-2.5 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-white/60 hover:text-white transition-all duration-300 backdrop-blur-md cursor-pointer">
+            <svg id="audioIconOff" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+            </svg>
+            <svg id="audioIconOn" class="w-5 h-5 hidden text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+            </svg>
+        </button>
+
+        <!-- Özelleştirme Stüdyosu Butonu (Varsayılan Gizli) -->
+        <button id="openStudioBtn" style="display:none" title="Her Şeyi Özelleştir" class="flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/90 text-xs font-medium transition-all duration-300 backdrop-blur-md shadow-lg cursor-pointer">
+            <svg class="w-4 h-4 text-rose-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+            </svg>
+            <span id="studioBtnText">Özelleştir</span>
+        </button>
+    </div>
+
+    <!-- Gizli Köşe Tetikleyicisi (Sol üst köşeye 3 kez dokununca düzenlemeyi açar) -->
+    <div id="secretCornerTrigger" class="fixed top-0 left-0 w-16 h-16 z-30"></div>
+
+    <!-- ANA İNTERAKTİF DENEYİM ALANI -->
+    <main class="relative z-20 w-full max-w-lg px-5 flex flex-col items-center justify-center text-center min-h-[65vh]">
+        
+        <!-- AŞAMA 1..N: Tıklama Akışı -->
+        <div id="introFlowContainer" class="fade-stage stage-visible flex flex-col items-center justify-center w-full">
+            <p id="topSubtitleEl" class="text-rose-200/80 text-xs sm:text-sm tracking-[0.22em] uppercase mb-4 font-light transition-all duration-500">Havin, sana söylemek istediklerim var...</p>
+
+            <h1 id="stageHeadlineEl" class="font-display-custom text-3xl sm:text-4xl md:text-5xl font-medium text-white/95 leading-snug mb-10 min-h-[5.5rem] flex items-center justify-center transition-all duration-500 px-2">Bana dokunur musun?</h1>
+
+            <button id="heartActionBtn" style="border-color: var(--accent-secondary);" class="pulse-btn group relative flex items-center justify-center gap-3 px-8 py-4 sm:px-10 sm:py-5 rounded-full bg-white/10 hover:bg-white/15 border text-white backdrop-blur-md transition-all duration-300 active:scale-95 cursor-pointer">
+                <span class="relative flex h-3.5 w-3.5">
+                    <span style="background-color: var(--accent);" class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"></span>
+                    <svg style="color: var(--accent);" class="relative w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+                    </svg>
+                </span>
+                <span id="actionBtnLabel" class="text-base sm:text-lg font-medium tracking-wide text-white">Bana tıkla</span>
+            </button>
+
+            <div id="progressDotsContainer" class="flex items-center gap-2 mt-9"></div>
+        </div>
+
+        <!-- FİNAL AŞAMASI: Özür Mektubu Kartı -->
+        <div id="finalLetterCard" class="fade-stage stage-hidden glass-card w-full rounded-3xl p-6 sm:p-9 text-center max-h-[84vh] overflow-y-auto">
+            <div style="border-color: var(--accent-secondary); color: var(--accent-secondary);" class="w-12 h-12 mx-auto mb-4 rounded-2xl bg-white/5 border flex items-center justify-center shadow-inner">
+                <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+                </svg>
+            </div>
+
+            <h2 id="letterHeadingEl" class="font-display-custom text-3xl sm:text-4xl font-semibold text-white mb-4">Havin, İyi ki tanımışım seni...</h2>
+
+            <p id="letterBodyEl" class="text-slate-200/90 text-sm sm:text-base leading-relaxed font-light mb-5 whitespace-pre-line"></p>
+
+            <p id="letterSignatureEl" class="font-display-custom italic text-lg sm:text-xl text-rose-200/80 mb-7">— Güya odun olan Sedat</p>
+
+            <div id="empathyNote" class="hidden mb-5 p-4 rounded-2xl bg-white/5 border border-white/15 text-amber-100/95 text-xs sm:text-sm leading-relaxed transition-all duration-300"></div>
+
+            <div id="choiceButtons" class="flex flex-col sm:flex-row items-center justify-center gap-3 relative min-h-[52px]">
+                <button id="forgiveBtn" style="background: linear-gradient(135deg, var(--accent), var(--accent-secondary));" class="w-full sm:w-auto flex-1 py-3.5 px-6 rounded-2xl text-white font-medium text-sm sm:text-base shadow-lg transition-all duration-300 active:scale-95 cursor-pointer">Affettim ❤️</button>
+                
+                <button id="stillHurtBtn" class="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-300 hover:text-white text-xs sm:text-sm transition-all duration-300 active:scale-95 cursor-pointer">Hâlâ biraz kırgınım 🥀</button>
+            </div>
+
+            <div id="forgivenCelebration" class="hidden pt-2 space-y-4">
+                <div class="inline-block px-4 py-1 rounded-full bg-amber-400/15 border border-amber-300/30 text-amber-200 text-xs tracking-wider uppercase">
+                    İyi ki varsın
+                </div>
+                <p id="celebrationTextEl" class="font-display-custom text-2xl sm:text-3xl text-rose-100 leading-snug"></p>
+
+                <div id="whatsappActionWrapper" class="pt-2">
+                    <a id="whatsappReplyLink" href="https://wa.me/905539868031?text=D%C3%BC%C5%9F%C3%BCnd%C3%BCm%20de%20Sedat%20sen%20odun%20de%C4%9Filmi%C5%9Fsin" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-medium transition-all">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                            <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"></path>
+                        </svg>
+                        <span id="whatsappBtnLabel">Bana Mesaj At 💌</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Alt İpucu -->
+    <div id="bottomHintEl" class="fixed bottom-4 left-0 right-0 text-center z-20 pointer-events-none transition-opacity duration-500">
+        <p class="text-[11px] sm:text-xs text-white/35 tracking-wider">Ekrana dokunarak etraftaki kelimelere dokunabilirsin</p>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ÖZELLEŞTİRME STÜDYOSU MODALI (VARSAYILAN OLARAK GİZLİ: hidden)          -->
+    <!-- ===================================================================== -->
+    <div id="studioModal" class="fixed inset-0 z-50 items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md hidden">
+        <div class="glass-card w-full max-w-2xl rounded-3xl flex flex-col max-h-[92vh] border border-white/15 overflow-hidden">
+            
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-white/[0.02]">
+                <div>
+                    <h3 class="font-display-custom text-2xl font-semibold text-white">Özelleştirme Stüdyosu</h3>
+                    <p class="text-[11px] text-slate-400">Her şeyi kendi duygularına göre düzenle, canlı önizle ve paylaş</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="resetDemoBtn" title="Önizlemeyi Başa Sar" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-slate-300 border border-white/10 cursor-pointer">
+                        Başa Sar ↺
+                    </button>
+                    <button id="closeStudioBtn" class="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex overflow-x-auto border-b border-white/10 bg-black/20 px-3 pt-2 gap-1 shrink-0">
+                <button data-tab="tab-texts" class="studio-tab active-tab px-3.5 py-2.5 text-xs font-medium rounded-t-xl border-b-2 border-rose-400 text-white whitespace-nowrap cursor-pointer">
+                    1. Metinler &amp; İsim
+                </button>
+                <button data-tab="tab-steps" class="studio-tab px-3.5 py-2.5 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">
+                    2. Tıklama Adımları
+                </button>
+                <button data-tab="tab-words" class="studio-tab px-3.5 py-2.5 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">
+                    3. Uçuşan Kelimeler
+                </button>
+                <button data-tab="tab-buttons" class="studio-tab px-3.5 py-2.5 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">
+                    4. Butonlar &amp; WhatsApp
+                </button>
+                <button data-tab="tab-theme" class="studio-tab px-3.5 py-2.5 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">
+                    5. Tema &amp; Efektler
+                </button>
+                <button data-tab="tab-share" class="studio-tab px-3.5 py-2.5 text-xs font-medium rounded-t-xl border-b-2 border-transparent text-rose-300 hover:text-rose-200 whitespace-nowrap cursor-pointer">
+                    6. Paylaş &amp; İndir ✨
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex-1 space-y-5 text-sm">
+                <!-- SEKME 1 -->
+                <div id="tab-texts" class="tab-panel space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">Onun Adı (İsteğe bağlı)</label>
+                            <input id="cfgName" type="text" placeholder="Örn: Zeynep" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white placeholder-white/30 focus:outline-none focus:border-rose-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">Üst Küçük Karşılama Yazısı</label>
+                            <input id="cfgTopSubtitle" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">İlk Ekran Ana Başlığı</label>
+                            <input id="cfgFirstHeadline" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">İlk Buton Metni ("Bana tıkla")</label>
+                            <input id="cfgFirstBtnText" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+
+                    <hr class="border-white/10">
+
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1.5">Final Özür Mektubu Başlığı</label>
+                        <input id="cfgLetterHeading" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1.5">Final Özür Mektubu İçeriği</label>
+                        <textarea id="cfgLetterBody" rows="4" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400 text-xs leading-relaxed"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">Mektup Altı İmza</label>
+                            <input id="cfgSignature" type="text" placeholder="Örn: — Seni çok seven..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">En Alt İpucu Yazısı</label>
+                            <input id="cfgBottomHint" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 2 -->
+                <div id="tab-steps" class="tab-panel space-y-4 hidden">
+                    <div class="flex items-center justify-between">
+                        <p class="text-xs text-slate-300">Ortadaki butona her tıkladığında sırayla gösterilecek mesajları düzenle:</p>
+                        <button id="addStepBtn" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-medium cursor-pointer">
+                            + Yeni Adım Ekle
+                        </button>
+                    </div>
+                    <div id="stepsEditorList" class="space-y-3"></div>
+                </div>
+
+                <!-- SEKME 3 -->
+                <div id="tab-words" class="tab-panel space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1.5">Etrafta Dolaşan Kelimeler / Cümleler</label>
+                        <textarea id="cfgWordsList" rows="5" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400 text-xs leading-relaxed"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <div class="flex justify-between text-xs text-slate-300 mb-1">
+                                <span>Süzülme Hızı</span>
+                                <span id="wordSpeedVal">Orta</span>
+                            </div>
+                            <input id="cfgWordSpeed" type="range" min="0.2" max="2.5" step="0.1" value="1" class="w-full accent-rose-500">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs text-slate-300 mb-1">
+                                <span>Yazı Boyutu</span>
+                                <span id="wordSizeVal">Normal</span>
+                            </div>
+                            <input id="cfgWordSize" type="range" min="0.7" max="1.6" step="0.05" value="1" class="w-full accent-rose-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1.5">Dokunma Tepkisi</label>
+                        <select id="cfgWordInteraction" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-xs focus:outline-none focus:border-rose-400">
+                            <option value="repel">Parmağımdan / İmleçten Nazikçe Kaçsın (Dalga)</option>
+                            <option value="attract">Parmağıma / İmlece Doğru Yaklaşsın (Mıknatıs)</option>
+                            <option value="glow">Sadece Parlasın (Yerinde Kalsın)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SEKME 4 -->
+                <div id="tab-buttons" class="tab-panel space-y-4 hidden">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">Affetme Butonu Metni</label>
+                            <input id="cfgForgiveBtnText" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">Kırgınım Butonu Metni</label>
+                            <input id="cfgHurtBtnText" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1.5">"Hâlâ Kırgınım" Butonuna Basınca Ne Olsun?</label>
+                        <select id="cfgHurtBehavior" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-xs focus:outline-none focus:border-rose-400">
+                            <option value="empathy">Anlayışlı bir not göstersin</option>
+                            <option value="playful">Tatlıca kaçsın ve ikna edici cümleler yazsın</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1.5">Kırgınlık Tepki Mesajı</label>
+                        <textarea id="cfgEmpathyText" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400 text-xs"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1.5">Affedildikten Sonraki Kutlama Yazısı</label>
+                        <textarea id="cfgCelebrationText" rows="2" class="w-full px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/15 text-white focus:outline-none focus:border-rose-400 text-xs"></textarea>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/20 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-medium text-emerald-200">WhatsApp Hızlı Dönüş Butonu</span>
+                            <input id="cfgWhatsappEnabled" type="checkbox" class="w-4 h-4 accent-emerald-500 cursor-pointer">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] text-slate-300 mb-1">Telefon Numaran (905xxxxxxxxx)</label>
+                                <input id="cfgWhatsappPhone" type="text" class="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/15 text-white text-xs focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-300 mb-1">Hazır WhatsApp Mesajı</label>
+                                <input id="cfgWhatsappMsg" type="text" class="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/15 text-white text-xs focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 5 -->
+                <div id="tab-theme" class="tab-panel space-y-4 hidden">
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-2">Hazır Atmosfer Temaları</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <button type="button" data-preset="midnight-rose" class="preset-btn p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-left cursor-pointer">
+                                <div class="w-full h-4 rounded-md mb-1.5" style="background: linear-gradient(90deg, #070913, #f43f5e);"></div>
+                                <span class="text-[11px] text-white block">Gece &amp; Gül</span>
+                            </button>
+                            <button type="button" data-preset="bordeaux-gold" class="preset-btn p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-left cursor-pointer">
+                                <div class="w-full h-4 rounded-md mb-1.5" style="background: linear-gradient(90deg, #1a070d, #f59e0b);"></div>
+                                <span class="text-[11px] text-white block">Bordo &amp; Altın</span>
+                            </button>
+                            <button type="button" data-preset="lavender-dream" class="preset-btn p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-left cursor-pointer">
+                                <div class="w-full h-4 rounded-md mb-1.5" style="background: linear-gradient(90deg, #0f0a1f, #c084fc);"></div>
+                                <span class="text-[11px] text-white block">Gece Lavantası</span>
+                            </button>
+                            <button type="button" data-preset="emerald-star" class="preset-btn p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-left cursor-pointer">
+                                <div class="w-full h-4 rounded-md mb-1.5" style="background: linear-gradient(90deg, #051412, #34d399);"></div>
+                                <span class="text-[11px] text-white block">Zümrüt Yıldız</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">Dış Arka Plan</label>
+                            <input id="cfgBgTop" type="color" class="w-full h-10 rounded-xl bg-transparent border border-white/15 cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">Merkez Arka Plan</label>
+                            <input id="cfgBgBottom" type="color" class="w-full h-10 rounded-xl bg-transparent border border-white/15 cursor-pointer">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-300 mb-1">Vurgu &amp; Kalp Rengi</label>
+                            <input id="cfgAccent" type="color" class="w-full h-10 rounded-xl bg-transparent border border-white/15 cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">Yazı Tipi Stili</label>
+                            <select id="cfgFontStyle" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-xs focus:outline-none">
+                                <option value="serif">Romantik &amp; Zarif (Cormorant Serif)</option>
+                                <option value="handwriting">El Yazısı Mektup (Caveat)</option>
+                                <option value="modern">Modern &amp; Sade (Plus Jakarta Sans)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 mb-1.5">Arka Plan Parçacıkları</label>
+                            <select id="cfgParticleType" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-xs focus:outline-none">
+                                <option value="stars">Süzülen Yıldız Tozları ✨</option>
+                                <option value="hearts">Uçuşan Minik Kalpler ❤️</option>
+                                <option value="petals">Gül Yaprakları 🌸</option>
+                                <option value="none">Kapalı</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 6 -->
+                <div id="tab-share" class="tab-panel space-y-4 hidden">
+                    <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                        <h4 class="font-medium text-white text-sm">1. Yöntem: Hazır HTML Dosyası İndir</h4>
+                        <button id="downloadHtmlBtn" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-medium text-xs sm:text-sm shadow-lg shadow-rose-500/20 transition cursor-pointer">
+                            Özelleştirilmiş index.html Dosyasını İndir ⬇️
+                        </button>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                        <h4 class="font-medium text-white text-sm">2. Yöntem: Özel Linki Kopyala</h4>
+                        <button id="copyCustomLinkBtn" class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium text-xs sm:text-sm transition cursor-pointer">
+                            Özel Paylaşım Linkini Kopyala 🔗
+                        </button>
+                    </div>
+
+                    <div id="shareFeedbackToast" class="hidden p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-xs text-center">
+                        İşlem tamamlandı!
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-white/10 bg-white/[0.02] flex items-center justify-between gap-3 shrink-0">
+                <span class="text-[11px] text-slate-400 hidden sm:inline">Değişiklikler anında önizlemeye yansır.</span>
+                <button id="saveAndPreviewBtn" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-medium shadow-md transition cursor-pointer">
+                    Tamam &amp; Önizle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_CONFIG = /*__CONFIG_START__*/{
+            "name": "Havin",
+            "topSubtitle": "Sana söylemek istediklerim var...",
+            "firstHeadline": "Bana dokunur musun?",
+            "firstBtnText": "Bana tıkla",
+            "steps": [
+                {
+                    "headline": "Senin kalbini kırdığımın farkındayım...",
+                    "btnText": "Devam et..."
+                },
+                {
+                    "headline": "Saçının tek teline zarar gelmesin istiyorum...",
+                    "btnText": "Son bir şey daha..."
+                },
+                {
+                    "headline": "Bendeki senin çok güzel bir yerde olduğunu bilmeni istiyorum...",
+                    "btnText": "Devam et..."
+                },
+                {
+                    "headline": "Çirkin ve kirli hikayemin en güzel bölümü sensin...",
+                    "btnText": "Son bişey daha..."
+                }
+            ],
+            "letterHeading": "İyi ki tanımışım seni...",
+            "letterBody": "Seni kırdığım her an için kendime çok kızgınım. Senin üzülmen isteyeceğim en son şey bile değil. Söylediklerim ya da yaptıklarım için hiçbir bahanem yok; sadece o güzel kalbin için elimden ne geliyorsa yapacağım.\nAramıza dağlar,şehirler ve ülkeler girse bile ben hep seni düşüneceğim. Gözlerim hep seni arayacak...\nSeni kaybetmek istemiyorum...\n",
+            "signature": "— Güya odun olan Sedat",
+            "bottomHint": "Ekrana dokunarak etraftaki kelimelere dokunabilirsin",
+            "words": [
+                "Seni kırmak istemedim",
+                "Kalbin çok değerli",
+                "Aklım sende",
+                "İyi ki varsın",
+                "Odunsun Sedat 🪵",
+                "Sedat git başımdan 😒",
+                "Benim ışıklı çakmağım var senin yok ki 🤩",
+                "Hem ben küsüm sana 😒",
+                "Beyaz Melek 😇",
+                "Kıvırcık Aydınlık",
+                "Benim taşlı bilekliğim var vermem ki 🤗",
+                "Bendeki yerini kimseye değişmem",
+                "❤️",
+                "🫶🏻",
+                "İçiniz ferah olsun",
+                "Baristam ☕️"
+            ],
+            "wordSpeed": 1,
+            "wordSize": 1,
+            "wordInteraction": "repel",
+            "forgiveBtnText": "Affettim ❤️",
+            "hurtBtnText": "Hâlâ biraz kırgınım 🥀",
+            "hurtBehavior": "playful",
+            "empathyText": "Haklısın, kalbinin hemen geçmesini bekleyemem. Ne zaman hazır olursan ben buradayım... İstersen sadece sessizce bir kahve içip dinleyebilirim seni.",
+            "celebrationText": "İyi olmak uğruna seni kaybedecek isem kötü adam olmayı tercih ederim...\nSana zarar gelsin dünyayı yakarım. Senin bana dediğin gibi \"Sende o potansiyel var. \"\nİş yerine hevesim olmadan geliyordum. Sen başladıktan sonra sürekli çalışmak istiyorum.\n\nBaşlangıcı kötülük ve kaos dolu olan hikayemi güzelleştirdiğin sana çok teşekkür ederim Havin.",
+            "whatsappEnabled": true,
+            "whatsappPhone": "905539868031",
+            "whatsappMsg": "Düşündüm de Sedat sen odun değilmişsin",
+            "bgTop": "#070913",
+            "bgBottom": "#14182e",
+            "accent": "#f43f5e",
+            "fontStyle": "serif",
+            "particleType": "petals"
+        }/*__CONFIG_END__*/;
+
+        let config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+        let currentStage = 0;
+        let isForgiven = false;
+
+        function loadFromUrlHash() {
+            try {
+                const hash = window.location.hash;
+                if (hash && hash.startsWith("#cfg=")) {
+                    const encoded = hash.slice(5);
+                    const jsonStr = decodeURIComponent(escape(atob(encoded)));
+                    const parsed = JSON.parse(jsonStr);
+                    config = { ...config, ...parsed };
+                }
+            } catch (err) {
+                console.warn("URL verisi okunamadı:", err);
+            }
+        }
+        loadFromUrlHash();
+
+        // Gizli köşeye 3 kez dokununca düzenleme butonunu geri getir
+        let cornerTaps = 0;
+        let cornerTimer = null;
+        document.getElementById("secretCornerTrigger").addEventListener("click", () => {
+            cornerTaps++;
+            clearTimeout(cornerTimer);
+            cornerTimer = setTimeout(() => { cornerTaps = 0; }, 1200);
+            if (cornerTaps >= 3) {
+                document.getElementById("openStudioBtn").style.display = "flex";
+                openStudioModal();
+                cornerTaps = 0;
+            }
+        });
+
+        function hexToRgba(hex, alpha) {
+            const clean = hex.replace("#", "");
+            const bigint = parseInt(clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean, 16);
+            const r = (bigint >> 16) & 255;
+            const g = (bigint >> 8) & 255;
+            const b = bigint & 255;
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function applyThemeAndFonts() {
+            const root = document.documentElement;
+            root.style.setProperty("--bg-top", config.bgTop);
+            root.style.setProperty("--bg-bottom", config.bgBottom);
+            root.style.setProperty("--accent", config.accent);
+            root.style.setProperty("--accent-secondary", hexToRgba(config.accent, 0.78));
+            root.style.setProperty("--glow-color", hexToRgba(config.accent, 0.24));
+
+            if (config.fontStyle === "handwriting") {
+                root.style.setProperty("--font-display", "'Caveat', cursive");
+            } else if (config.fontStyle === "modern") {
+                root.style.setProperty("--font-display", "'Plus Jakarta Sans', sans-serif");
+            } else {
+                root.style.setProperty("--font-display", "'Cormorant Garamond', serif");
+            }
+        }
+
+        function renderProgressDots() {
+            const container = document.getElementById("progressDotsContainer");
+            container.innerHTML = "";
+            const totalDots = config.steps.length + 2;
+            for (let i = 0; i < totalDots; i++) {
+                const dot = document.createElement("span");
+                if (i === currentStage) {
+                    dot.style.backgroundColor = config.accent;
+                    dot.className = "w-5 h-1.5 rounded-full transition-all duration-500";
+                } else if (i < currentStage) {
+                    dot.style.backgroundColor = hexToRgba(config.accent, 0.55);
+                    dot.className = "w-1.5 h-1.5 rounded-full transition-all duration-500";
+                } else {
+                    dot.className = "w-1.5 h-1.5 rounded-full bg-white/25 transition-all duration-500";
+                }
+                container.appendChild(dot);
+            }
+        }
+
+        function syncAllUI() {
+            applyThemeAndFonts();
+
+            const namePrefix = config.name.trim() ? `${config.name.trim()}, ` : "";
+            const topSub = document.getElementById("topSubtitleEl");
+            const headline = document.getElementById("stageHeadlineEl");
+            const btnLabel = document.getElementById("actionBtnLabel");
+
+            if (currentStage === 0) {
+                topSub.textContent = config.name.trim()
+                    ? `${config.name.trim()}, ${config.topSubtitle.charAt(0).toLowerCase() + config.topSubtitle.slice(1)}`
+                    : config.topSubtitle;
+                headline.textContent = config.firstHeadline;
+                btnLabel.textContent = config.firstBtnText;
+            } else if (currentStage <= config.steps.length) {
+                const stepObj = config.steps[currentStage - 1];
+                topSub.textContent = config.topSubtitle;
+                headline.textContent = currentStage === 1 && config.name.trim()
+                    ? `${namePrefix}${stepObj.headline.charAt(0).toLowerCase() + stepObj.headline.slice(1)}`
+                    : stepObj.headline;
+                btnLabel.textContent = stepObj.btnText;
+            }
+
+            document.getElementById("letterHeadingEl").textContent = config.name.trim()
+                ? `${config.name.trim()}, ${config.letterHeading}`
+                : config.letterHeading;
+            document.getElementById("letterBodyEl").textContent = config.letterBody;
+            document.getElementById("letterSignatureEl").textContent = config.signature;
+            document.getElementById("bottomHintEl").querySelector("p").textContent = config.bottomHint;
+
+            document.getElementById("forgiveBtn").textContent = config.forgiveBtnText;
+            document.getElementById("stillHurtBtn").textContent = config.hurtBtnText;
+            document.getElementById("empathyNote").textContent = config.empathyText;
+            document.getElementById("celebrationTextEl").textContent = config.celebrationText;
+
+            const waWrapper = document.getElementById("whatsappActionWrapper");
+            const waLink = document.getElementById("whatsappReplyLink");
+            if (config.whatsappEnabled) {
+                waWrapper.classList.remove("hidden");
+                const cleanPhone = (config.whatsappPhone || "").replace(/[^0-9]/g, "");
+                const encodedMsg = encodeURIComponent(config.whatsappMsg || "Affettim ❤️");
+                waLink.href = cleanPhone
+                    ? `https://wa.me/${cleanPhone}?text=${encodedMsg}`
+                    : `https://wa.me/?text=${encodedMsg}`;
+            } else {
+                waWrapper.classList.add("hidden");
+            }
+
+            renderProgressDots();
+        }
+
+        const wordsContainer = document.getElementById("floatingWordsContainer");
+        let wordObjects = [];
+        const pointer = { x: -9999, y: -9999, active: false };
+
+        function initFloatingWords() {
+            wordsContainer.innerHTML = "";
+            wordObjects = [];
+
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const isMobile = width < 640;
+            const speedMult = parseFloat(config.wordSpeed) || 1;
+            const sizeMult = parseFloat(config.wordSize) || 1;
+
+            config.words.forEach((text) => {
+                if (!text.trim()) return;
+                const el = document.createElement("span");
+                el.className = "floating-word";
+                el.textContent = text;
+
+                const randomScale = 0.85 + Math.random() * 0.55;
+                const baseFontSize = isMobile ? 15 : 21;
+                el.style.fontSize = `${(baseFontSize * randomScale * sizeMult).toFixed(1)}px`;
+                el.style.opacity = (0.30 + Math.random() * 0.42).toFixed(2);
+
+                wordsContainer.appendChild(el);
+
+                const x = Math.random() * Math.max(60, width - 140) + 15;
+                const y = Math.random() * Math.max(60, height - 60) + 15;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (0.22 + Math.random() * 0.34) * speedMult;
+
+                wordObjects.push({
+                    el,
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    baseVx: Math.cos(angle) * speed,
+                    baseVy: Math.sin(angle) * speed,
+                    width: el.offsetWidth || 100,
+                    height: el.offsetHeight || 28
+                });
+            });
+        }
+
+        function updateFloatingWords() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const radius = width < 640 ? 120 : 170;
+
+            for (let i = 0; i < wordObjects.length; i++) {
+                const w = wordObjects[i];
+
+                if (pointer.active) {
+                    const cx = w.x + w.width / 2;
+                    const cy = w.y + w.height / 2;
+                    const dx = cx - pointer.x;
+                    const dy = cy - pointer.y;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (dist < radius && dist > 0.1) {
+                        const force = (1 - dist / radius) * 1.4;
+                        if (config.wordInteraction === "repel") {
+                            w.vx += (dx / dist) * force * 0.35;
+                            w.vy += (dy / dist) * force * 0.35;
+                        } else if (config.wordInteraction === "attract") {
+                            w.vx -= (dx / dist) * force * 0.25;
+                            w.vy -= (dy / dist) * force * 0.25;
+                        }
+                        w.el.style.color = isForgiven ? "#fde047" : config.accent;
+                    } else {
+                        w.el.style.color = isForgiven ? "rgba(254, 240, 138, 0.5)" : "rgba(248, 250, 252, 0.44)";
+                    }
+                }
+
+                w.vx += (w.baseVx - w.vx) * 0.03;
+                w.vy += (w.baseVy - w.vy) * 0.03;
+
+                w.x += w.vx;
+                w.y += w.vy;
+
+                if (w.x < 8) {
+                    w.x = 8;
+                    w.vx = Math.abs(w.vx);
+                    w.baseVx = Math.abs(w.baseVx);
+                } else if (w.x + w.width > width - 8) {
+                    w.x = width - w.width - 8;
+                    w.vx = -Math.abs(w.vx);
+                    w.baseVx = -Math.abs(w.baseVx);
+                }
+
+                if (w.y < 12) {
+                    w.y = 12;
+                    w.vy = Math.abs(w.vy);
+                    w.baseVy = Math.abs(w.baseVy);
+                } else if (w.y + w.height > height - 12) {
+                    w.y = height - w.height - 12;
+                    w.vy = -Math.abs(w.vy);
+                    w.baseVy = -Math.abs(w.baseVy);
+                }
+
+                w.el.style.transform = `translate3d(${w.x.toFixed(1)}px, ${w.y.toFixed(1)}px, 0)`;
+            }
+        }
+
+        const canvas = document.getElementById("bgCanvas");
+        const ctx = canvas.getContext("2d");
+        let ambientParticles = [];
+        let burstParticles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function initAmbientParticles() {
+            ambientParticles = [];
+            if (config.particleType === "none") return;
+
+            const count = Math.min(50, Math.floor((window.innerWidth * window.innerHeight) / 19000));
+            for (let i = 0; i < count; i++) {
+                ambientParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: config.particleType === "stars" ? (Math.random() * 1.8 + 0.6) : (Math.random() * 6 + 5),
+                    vy: config.particleType === "petals" ? (Math.random() * 0.45 + 0.15) : -(Math.random() * 0.3 + 0.1),
+                    vx: (Math.random() - 0.5) * 0.3,
+                    angle: Math.random() * Math.PI * 2,
+                    spin: (Math.random() - 0.5) * 0.02,
+                    alpha: Math.random() * 0.45 + 0.15
+                });
+            }
+        }
+
+        function drawHeartShape(x, y, size, color, alpha) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.fillStyle = color;
+            ctx.translate(x, y);
+            ctx.beginPath();
+            const topH = size * 0.3;
+            ctx.moveTo(0, topH);
+            ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topH);
+            ctx.bezierCurveTo(-size / 2, (size + topH) / 2, 0, (size + topH) / 1.4, 0, size);
+            ctx.bezierCurveTo(0, (size + topH) / 1.4, size / 2, (size + topH) / 2, size / 2, topH);
+            ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topH);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function spawnBurst(x, y, count = 24, heartsMode = false) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3.8 + 1.2;
+                burstParticles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - (heartsMode ? 1.5 : 0.4),
+                    size: heartsMode ? (Math.random() * 8 + 7) : (Math.random() * 2.5 + 1.2),
+                    alpha: 1,
+                    decay: Math.random() * 0.015 + 0.01,
+                    isHeart: heartsMode,
+                    color: heartsMode ? (Math.random() > 0.35 ? config.accent : "#fbbf24") : config.accent
+                });
+            }
+        }
+
+        function renderCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (config.particleType !== "none") {
+                for (let p of ambientParticles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.angle += p.spin;
+
+                    if (p.y < -15) p.y = canvas.height + 15;
+                    if (p.y > canvas.height + 15) p.y = -15;
+                    if (p.x < -15) p.x = canvas.width + 15;
+                    if (p.x > canvas.width + 15) p.x = -15;
+
+                    const color = isForgiven ? "#fde047" : config.accent;
+
+                    if (config.particleType === "hearts") {
+                        drawHeartShape(p.x, p.y, p.size, color, p.alpha);
+                    } else if (config.particleType === "petals") {
+                        ctx.save();
+                        ctx.globalAlpha = p.alpha;
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.angle);
+                        ctx.fillStyle = color;
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, p.size * 0.7, p.size * 0.35, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(255, 240, 245, ${p.alpha})`;
+                        ctx.fill();
+                    }
+                }
+            }
+
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const bp = burstParticles[i];
+                bp.x += bp.vx;
+                bp.y += bp.vy;
+                bp.vy += bp.isHeart ? -0.02 : 0.03;
+                bp.alpha -= bp.decay;
+
+                if (bp.alpha <= 0) {
+                    burstParticles.splice(i, 1);
+                    continue;
+                }
+
+                if (bp.isHeart) {
+                    drawHeartShape(bp.x, bp.y, bp.size, bp.color, bp.alpha);
+                } else {
+                    ctx.save();
+                    ctx.globalAlpha = bp.alpha;
+                    ctx.beginPath();
+                    ctx.arc(bp.x, bp.y, bp.size, 0, Math.PI * 2);
+                    ctx.fillStyle = bp.color;
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+        }
+
+        function animateLoop() {
+            updateFloatingWords();
+            renderCanvas();
+            requestAnimationFrame(animateLoop);
+        }
+
+        let audioCtx = null;
+        let isPlayingAudio = false;
+        let melodyInterval = null;
+
+        function playSoftNote(freq) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.045, audioCtx.currentTime + 0.15);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.8);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 2.9);
+        }
+
+        function toggleAmbientAudio() {
+            const iconOff = document.getElementById("audioIconOff");
+            const iconOn = document.getElementById("audioIconOn");
+
+            if (!isPlayingAudio) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!audioCtx) audioCtx = new AudioContextClass();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+
+                isPlayingAudio = true;
+                iconOff.classList.add("hidden");
+                iconOn.classList.remove("hidden");
+
+                const notes = [261.63, 329.63, 392.00, 493.88, 587.33, 392.00, 329.63, 440.00];
+                let idx = 0;
+                playSoftNote(notes[0]);
+                melodyInterval = setInterval(() => {
+                    idx = (idx + 1) % notes.length;
+                    playSoftNote(notes[idx]);
+                }, 1350);
+            } else {
+                isPlayingAudio = false;
+                clearInterval(melodyInterval);
+                iconOn.classList.add("hidden");
+                iconOff.classList.remove("hidden");
+            }
+        }
+
+        document.getElementById("audioToggleBtn").addEventListener("click", toggleAmbientAudio);
+
+        const heartActionBtn = document.getElementById("heartActionBtn");
+        const introFlowContainer = document.getElementById("introFlowContainer");
+        const finalLetterCard = document.getElementById("finalLetterCard");
+        const stageHeadlineEl = document.getElementById("stageHeadlineEl");
+
+        function triggerRipple(x, y) {
+            const ripple = document.createElement("div");
+            ripple.className = "click-ripple";
+            ripple.style.left = `${x}px`;
+            ripple.style.top = `${y}px`;
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 1100);
+        }
+
+        heartActionBtn.addEventListener("click", (e) => {
+            const rect = heartActionBtn.getBoundingClientRect();
+            const cx = e.clientX || (rect.left + rect.width / 2);
+            const cy = e.clientY || (rect.top + rect.height / 2);
+
+            triggerRipple(cx, cy);
+            spawnBurst(cx, cy, 20, false);
+
+            wordObjects.forEach(w => {
+                const dx = (w.x + w.width / 2) - cx;
+                const dy = (w.y + w.height / 2) - cy;
+                const dist = Math.max(80, Math.hypot(dx, dy));
+                w.vx += (dx / dist) * 2.4;
+                w.vy += (dy / dist) * 2.4;
+            });
+
+            currentStage++;
+
+            if (currentStage <= config.steps.length) {
+                stageHeadlineEl.style.opacity = "0";
+                stageHeadlineEl.style.transform = "translateY(8px)";
+                setTimeout(() => {
+                    syncAllUI();
+                    stageHeadlineEl.style.opacity = "1";
+                    stageHeadlineEl.style.transform = "translateY(0)";
+                }, 280);
+            } else {
+                renderProgressDots();
+                introFlowContainer.classList.remove("stage-visible");
+                introFlowContainer.classList.add("stage-hidden");
+
+                setTimeout(() => {
+                    finalLetterCard.classList.remove("stage-hidden");
+                    finalLetterCard.classList.add("stage-visible");
+                }, 320);
+            }
+        });
+
+        const stillHurtBtn = document.getElementById("stillHurtBtn");
+        const empathyNote = document.getElementById("empathyNote");
+        const forgiveBtn = document.getElementById("forgiveBtn");
+        let playfulCount = 0;
+        const playfulLines = [
+            "Peki ya bir kahve ısmarlasam? ☕",
+            "Tamam haklısın ama bir şans daha? 🥺",
+            "Bak buton bile seni affetmemi istiyor...",
+            "Söz veriyorum telafi edeceğim ❤️"
+        ];
+
+        stillHurtBtn.addEventListener("click", () => {
+            if (config.hurtBehavior === "playful") {
+                const offsetX = (Math.random() - 0.5) * 110;
+                const offsetY = (Math.random() - 0.5) * 45;
+                stillHurtBtn.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${Math.max(0.75, 1 - playfulCount * 0.07)})`;
+                stillHurtBtn.textContent = playfulLines[playfulCount % playfulLines.length];
+                playfulCount++;
+            } else {
+                empathyNote.classList.remove("hidden");
+                stillHurtBtn.textContent = "Zaman veriyorum 🤍";
+                stillHurtBtn.classList.add("opacity-60");
+            }
+        });
+
+        forgiveBtn.addEventListener("click", (e) => {
+            isForgiven = true;
+            const rect = forgiveBtn.getBoundingClientRect();
+            const cx = e.clientX || (rect.left + rect.width / 2);
+            const cy = e.clientY || (rect.top + rect.height / 2);
+
+            document.documentElement.style.setProperty("--glow-color", "rgba(251, 191, 36, 0.35)");
+            empathyNote.classList.add("hidden");
+            document.getElementById("choiceButtons").classList.add("hidden");
+            document.getElementById("forgivenCelebration").classList.remove("hidden");
+
+            spawnBurst(cx, cy, 45, true);
+            setTimeout(() => spawnBurst(window.innerWidth * 0.25, window.innerHeight * 0.55, 25, true), 350);
+            setTimeout(() => spawnBurst(window.innerWidth * 0.75, window.innerHeight * 0.55, 25, true), 650);
+        });
+
+        function resetInteractiveFlow() {
+            currentStage = 0;
+            isForgiven = false;
+            playfulCount = 0;
+            stillHurtBtn.style.transform = "none";
+            stillHurtBtn.classList.remove("opacity-60");
+            empathyNote.classList.add("hidden");
+            document.getElementById("choiceButtons").classList.remove("hidden");
+            document.getElementById("forgivenCelebration").classList.add("hidden");
+
+            finalLetterCard.classList.remove("stage-visible");
+            finalLetterCard.classList.add("stage-hidden");
+            introFlowContainer.classList.remove("stage-hidden");
+            introFlowContainer.classList.add("stage-visible");
+
+            syncAllUI();
+        }
+
+        const studioModal = document.getElementById("studioModal");
+
+        function renderStepsEditor() {
+            const list = document.getElementById("stepsEditorList");
+            list.innerHTML = "";
+
+            config.steps.forEach((step, index) => {
+                const card = document.createElement("div");
+                card.className = "p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5";
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-rose-300">${index + 1}. Tıklama Adımı</span>
+                        <button type="button" data-remove-step="${index}" class="text-xs text-slate-400 hover:text-rose-400 cursor-pointer">Sil ✕</button>
+                    </div>
+                    <input type="text" data-step-headline="${index}" value="${step.headline.replace(/"/g, '&quot;')}" placeholder="Ekranda görünecek cümle"
+                        class="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/15 text-white text-xs focus:outline-none focus:border-rose-400">
+                    <input type="text" data-step-btn="${index}" value="${step.btnText.replace(/"/g, '&quot;')}" placeholder="Buton yazısı"
+                        class="w-full px-3 py-2 rounded-xl bg-black/30 border border-white/15 text-white text-xs focus:outline-none focus:border-rose-400">
+                `;
+                list.appendChild(card);
+            });
+
+            list.querySelectorAll("[data-remove-step]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const idx = parseInt(btn.getAttribute("data-remove-step"));
+                    config.steps.splice(idx, 1);
+                    renderStepsEditor();
+                    syncAllUI();
+                });
+            });
+
+            list.querySelectorAll("[data-step-headline]").forEach(inp => {
+                inp.addEventListener("input", () => {
+                    const idx = parseInt(inp.getAttribute("data-step-headline"));
+                    config.steps[idx].headline = inp.value;
+                    syncAllUI();
+                });
+            });
+
+            list.querySelectorAll("[data-step-btn]").forEach(inp => {
+                inp.addEventListener("input", () => {
+                    const idx = parseInt(inp.getAttribute("data-step-btn"));
+                    config.steps[idx].btnText = inp.value;
+                    syncAllUI();
+                });
+            });
+        }
+
+        function populateStudioInputs() {
+            document.getElementById("cfgName").value = config.name;
+            document.getElementById("cfgTopSubtitle").value = config.topSubtitle;
+            document.getElementById("cfgFirstHeadline").value = config.firstHeadline;
+            document.getElementById("cfgFirstBtnText").value = config.firstBtnText;
+            document.getElementById("cfgLetterHeading").value = config.letterHeading;
+            document.getElementById("cfgLetterBody").value = config.letterBody;
+            document.getElementById("cfgSignature").value = config.signature;
+            document.getElementById("cfgBottomHint").value = config.bottomHint;
+
+            document.getElementById("cfgWordsList").value = config.words.join(", ");
+            document.getElementById("cfgWordSpeed").value = config.wordSpeed;
+            document.getElementById("cfgWordSize").value = config.wordSize;
+            document.getElementById("cfgWordInteraction").value = config.wordInteraction;
+
+            document.getElementById("cfgForgiveBtnText").value = config.forgiveBtnText;
+            document.getElementById("cfgHurtBtnText").value = config.hurtBtnText;
+            document.getElementById("cfgHurtBehavior").value = config.hurtBehavior;
+            document.getElementById("cfgEmpathyText").value = config.empathyText;
+            document.getElementById("cfgCelebrationText").value = config.celebrationText;
+            document.getElementById("cfgWhatsappEnabled").checked = config.whatsappEnabled;
+            document.getElementById("cfgWhatsappPhone").value = config.whatsappPhone;
+            document.getElementById("cfgWhatsappMsg").value = config.whatsappMsg;
+
+            document.getElementById("cfgBgTop").value = config.bgTop;
+            document.getElementById("cfgBgBottom").value = config.bgBottom;
+            document.getElementById("cfgAccent").value = config.accent;
+            document.getElementById("cfgFontStyle").value = config.fontStyle;
+            document.getElementById("cfgParticleType").value = config.particleType;
+
+            renderStepsEditor();
+        }
+
+        function openStudioModal() {
+            populateStudioInputs();
+            studioModal.classList.remove("hidden");
+            studioModal.classList.add("flex");
+        }
+
+        document.getElementById("openStudioBtn").addEventListener("click", openStudioModal);
+        document.getElementById("closeStudioBtn").addEventListener("click", () => {
+            studioModal.classList.add("hidden");
+            studioModal.classList.remove("flex");
+        });
+
+        document.getElementById("saveAndPreviewBtn").addEventListener("click", () => {
+            studioModal.classList.add("hidden");
+            studioModal.classList.remove("flex");
+            syncAllUI();
+        });
+
+        document.getElementById("resetDemoBtn").addEventListener("click", resetInteractiveFlow);
+
+        document.querySelectorAll(".studio-tab").forEach(tabBtn => {
+            tabBtn.addEventListener("click", () => {
+                document.querySelectorAll(".studio-tab").forEach(t => {
+                    t.classList.remove("border-rose-400", "text-white");
+                    t.classList.add("border-transparent", "text-slate-400");
+                });
+                tabBtn.classList.add("border-rose-400", "text-white");
+                tabBtn.classList.remove("border-transparent", "text-slate-400");
+
+                const targetId = tabBtn.getAttribute("data-tab");
+                document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+                document.getElementById(targetId).classList.remove("hidden");
+            });
+        });
+
+        const liveBindings = [
+            ["cfgName", "name"],
+            ["cfgTopSubtitle", "topSubtitle"],
+            ["cfgFirstHeadline", "firstHeadline"],
+            ["cfgFirstBtnText", "firstBtnText"],
+            ["cfgLetterHeading", "letterHeading"],
+            ["cfgLetterBody", "letterBody"],
+            ["cfgSignature", "signature"],
+            ["cfgBottomHint", "bottomHint"],
+            ["cfgForgiveBtnText", "forgiveBtnText"],
+            ["cfgHurtBtnText", "hurtBtnText"],
+            ["cfgHurtBehavior", "hurtBehavior"],
+            ["cfgEmpathyText", "empathyText"],
+            ["cfgCelebrationText", "celebrationText"],
+            ["cfgWhatsappPhone", "whatsappPhone"],
+            ["cfgWhatsappMsg", "whatsappMsg"],
+            ["cfgBgTop", "bgTop"],
+            ["cfgBgBottom", "bgBottom"],
+            ["cfgAccent", "accent"],
+            ["cfgFontStyle", "fontStyle"],
+            ["cfgWordInteraction", "wordInteraction"]
+        ];
+
+        liveBindings.forEach(([elId, key]) => {
+            document.getElementById(elId).addEventListener("input", (e) => {
+                config[key] = e.target.value;
+                syncAllUI();
+            });
+        });
+
+        document.getElementById("cfgWhatsappEnabled").addEventListener("change", (e) => {
+            config.whatsappEnabled = e.target.checked;
+            syncAllUI();
+        });
+
+        document.getElementById("cfgWordsList").addEventListener("input", (e) => {
+            config.words = e.target.value.split(/[\n,]+/).map(w => w.trim()).filter(Boolean);
+            initFloatingWords();
+        });
+
+        document.getElementById("cfgWordSpeed").addEventListener("input", (e) => {
+            config.wordSpeed = parseFloat(e.target.value);
+            document.getElementById("wordSpeedVal").textContent = `${config.wordSpeed}x`;
+            initFloatingWords();
+        });
+
+        document.getElementById("cfgWordSize").addEventListener("input", (e) => {
+            config.wordSize = parseFloat(e.target.value);
+            document.getElementById("wordSizeVal").textContent = `${config.wordSize}x`;
+            initFloatingWords();
+        });
+
+        document.getElementById("cfgParticleType").addEventListener("change", (e) => {
+            config.particleType = e.target.value;
+            initAmbientParticles();
+        });
+
+        document.getElementById("addStepBtn").addEventListener("click", () => {
+            config.steps.push({
+                headline: "Sana değer verdiğimi bilmeni istiyorum...",
+                btnText: "Devam et..."
+            });
+            renderStepsEditor();
+            syncAllUI();
+        });
+
+        const presets = {
+            "midnight-rose": { bgTop: "#070913", bgBottom: "#14182e", accent: "#f43f5e" },
+            "bordeaux-gold": { bgTop: "#14060b", bgBottom: "#2b0d17", accent: "#f59e0b" },
+            "lavender-dream": { bgTop: "#0c081a", bgBottom: "#1e1338", accent: "#c084fc" },
+            "emerald-star": { bgTop: "#04120f", bgBottom: "#0c2922", accent: "#34d399" }
+        };
+
+        document.querySelectorAll(".preset-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const p = presets[btn.getAttribute("data-preset")];
+                if (!p) return;
+                config.bgTop = p.bgTop;
+                config.bgBottom = p.bgBottom;
+                config.accent = p.accent;
+                document.getElementById("cfgBgTop").value = p.bgTop;
+                document.getElementById("cfgBgBottom").value = p.bgBottom;
+                document.getElementById("cfgAccent").value = p.accent;
+                syncAllUI();
+            });
+        });
+
+        function showShareToast(msg) {
+            const toast = document.getElementById("shareFeedbackToast");
+            toast.textContent = msg;
+            toast.classList.remove("hidden");
+            setTimeout(() => toast.classList.add("hidden"), 4500);
+        }
+
+        document.getElementById("copyCustomLinkBtn").addEventListener("click", () => {
+            try {
+                const jsonStr = JSON.stringify(config);
+                const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+                const baseUrl = window.location.href.split("#")[0];
+                const finalUrl = `${baseUrl}#cfg=${encoded}`;
+
+                window.history.replaceState(null, "", `#cfg=${encoded}`);
+
+                const temp = document.createElement("textarea");
+                temp.value = finalUrl;
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand("copy");
+                document.body.removeChild(temp);
+
+                showShareToast("Özel link kopyalandı! Ona doğrudan gönderebilirsin ❤️");
+            } catch (err) {
+                showShareToast("Link oluşturulurken bir hata oluştu.");
+            }
+        });
+
+        document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+            try {
+                studioModal.classList.add("hidden");
+                studioModal.classList.remove("flex");
+                let fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+                const configRegex = /\/\*__CONFIG_START__\*\/[\s\S]*?\/\*__CONFIG_END__\*\//;
+                const newConfigBlock = `/*__CONFIG_START__*/${JSON.stringify(config, null, 4)}/*__CONFIG_END__*/`;
+
+                fullHtml = fullHtml.replace(configRegex, newConfigBlock);
+
+                const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "index.html";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                showShareToast("index.html indirildi!");
+            } catch (err) {
+                console.error(err);
+                showShareToast("Dosya indirilirken bir sorun oluştu.");
+            }
+        });
+
+        window.addEventListener("mousemove", (e) => {
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+            pointer.active = true;
+        }, { passive: true });
+
+        window.addEventListener("touchstart", (e) => {
+            if (e.touches.length > 0) {
+                pointer.x = e.touches[0].clientX;
+                pointer.y = e.touches[0].clientY;
+                pointer.active = true;
+            }
+        }, { passive: true });
+
+        window.addEventListener("touchmove", (e) => {
+            if (e.touches.length > 0) {
+                pointer.x = e.touches[0].clientX;
+                pointer.y = e.touches[0].clientY;
+                pointer.active = true;
+            }
+        }, { passive: true });
+
+        window.addEventListener("touchend", () => {
+            setTimeout(() => { pointer.active = false; }, 350);
+        });
+
+        window.addEventListener("resize", () => {
+            resizeCanvas();
+            initFloatingWords();
+        });
+
+        window.onload = function () {
+            resizeCanvas();
+            syncAllUI();
+            initAmbientParticles();
+            initFloatingWords();
+            animateLoop();
+        };
+    </script>
+</body>
+</html>
